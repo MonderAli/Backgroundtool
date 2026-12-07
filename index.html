@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Backgroundtool — AI Background Editor</title>
+    <style>
+      :root { --ink:#171717; --muted:#77746f; --line:#e7e4de; --cream:#f6f4ef; --green:#c8ff45; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:var(--cream); }
+      nav { height:76px; display:flex; align-items:center; justify-content:space-between; padding:0 44px; background:#fff; border-bottom:1px solid var(--line); }
+      .brand { font-size:22px; font-weight:800; letter-spacing:-1px; }.brand span { color:#aaa49a; }
+      .nav-right { display:flex; align-items:center; gap:22px; }.nav-link { color:#77746f; text-decoration:none; font-size:14px; }
+      .avatar { width:38px; height:38px; border-radius:50%; background:#242424; color:white; display:grid; place-items:center; font-size:13px; }
+      main { max-width:1180px; margin:0 auto; padding:38px 24px 60px; }
+      .eyebrow { text-transform:uppercase; letter-spacing:2px; font-size:11px; color:#a09a8f; margin-bottom:8px; }
+      h1 { margin:0 0 28px; font-family:Georgia,serief; font-size:42px; line-height:1.05; letter-spacing:-2px; }
+      .workspace { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:20px; }
+      .panel { background:#fff; border:1px solid var(--line); border-radius:18px; }
+      .canvas-panel { min-height:590px; padding:20px; display:flex; flex-direction:column; }
+      .canvas-toolbar { height:42px; display:flex; align-items:flex-start; justify-content:space-between; }
+      .status { font-size:13px; color:var(--muted); }.status strong { color:var(--ink); }
+      .canvas { flex:1; min-height:470px; border-radius:12px; background:#eceae5; overflow:hidden; display:grid; place-items:center; position:relative; }
+      .dropzone { text-align:center; padding:32px; }.drop-icon { width:62px; height:62px; margin:auto auto 14px; border:1px solid #d7d3ca; border-radius:50%; display:grid; place-items:center; font-size:26px; background:#f9f8f5; }
+      .dropzone h2 { margin:0 0 8px; font-size:18px; }.dropzone p { margin:0 0 18px; color:var(--muted); font-size:13px; }
+      button { border:0; cursor:pointer; font-family:inherit; }.upload-btn { background:var(--ink); color:white; border-radius:8px; padding:12px 18px; font-weight:700; }
+      #fileInput,#bgInput { display:none; }
+      #preview { width:100%; height:100%; object-fit:contain; display:none; }
+      .side { display:flex; flex-direction:column; }
+      .section { padding:22px; border-bottom:1px solid var(--line); }.section:last-child { border-bottom:0; }
+      .section-title { display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:800; margin-bottom:14px; }
+      .section-title span { color:#aaa49a; font-size:12px; font-weight:500; }
+      .presets { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+      .preset { aspect-ratio:1.25; border:2px solid transparent; border-radius:9px; overflow:hidden; background-size:cover; background-position:center; cursor:pointer; }
+      .preset.selected { border-color:#171717; }.preset[data-bg="studio"] { background:linear-gradient(135deg,#dfe6ec,#aeb8c1); }.preset[data-bg="beach"] { background:linear-gradient(160deg,#75c1d8 0 52%,#f2d7a7 52%); }.preset[data-bg="forest"] { background:linear-gradient(135deg,#36563a,#91a85d); }.preset[data-bg="sunset"] { background:linear-gradient(160deg,#72558a,#f2a06b 65%,#f7d8a4); }.preset[data-bg="studioPink"] { background:linear-gradient(135deg,#f6c5cd,#bb7c8d); }.preset[data-bg="city"] { background:linear-gradient(135deg,#1b2738,#65758b); }
+      .color-row { display:flex; gap:8px; }.color { width:36px; height:36px; border-radius:50%; border:2px solid white; box-shadow:0 0 0 1px #ddd8cf; cursor:pointer; }.color.selected { box-shadow:0 0 0 2px #171717; }
+      .upload-bg { width:100%; padding:11px; border:1px solid var(--line); border-radius:8px; background:#fff; color:#555; }
+      .generate { width:100%; background:var(--green); color:#171717; border-radius:9px; padding:15px; font-weight:900; font-size:14px; }.generate:disabled { opacity:.45; cursor:not-allowed; }
+      .tip { font-size:11px; line-height:1.5; color:#9b978f; margin-top:12px; text-align:center; }
+      @media (max-width:850px) { nav { padding:0 20px; }.nav-link { display:none; } main { padding:28px 16px; } h1 { font-size:34px; }.workspace { grid-template-columns:1fr; }.canvas-panel { min-height:440px; }.canvas { min-height:340px; } }
+    </style>
+  </head>
+  <body>
+    <nav><div class="brand">Backgroundtool<span>.</span></div><div class="nav-right"><a class="nav-link" href="#">My projects</a><div class="avatar">MA</div></div></nav>
+    <main>
+      <div class="eyebrow">AI Studio</div><h1>Change the view.</h1>
+      <div class="workspace">
+        <section class="panel canvas-panel">
+          <div class="canvas-toolbar"><div class="status"><strong id="fileName">No image selected</strong><span id="statusText"> · 0 MB</span></div><button id="replaceBtn" style="display:none;background:none;color:#777;font-size:13px">Replace</button></div>
+          <div class="canvas" id="canvas"><div class="dropzone" id="dropzone"><div class="drop-icon">↑</div><h2>Drop a photo here</h2><p>PNG or JPG, up to 20 MB</p><button class="upload-btn" id="uploadBtn">Choose photo</button></div><canvas id="preview"></canvas></div>
+        </section>
+        <aside class="panel side">
+          <div class="section"><div class="section-title">Background <span>01</span></div><div class="presets" id="presets"><button class="preset selected" data-bg="studio" title="Studio"></button><button class="preset" data-bg="beach" title="Beach"></button><button class="preset" data-bg="forest" title="Forest"></button><button class="preset" data-bg="sunset" title="Sunset"></button><button class="preset" data-bg="studioPink" title="Rose studio"></button><button class="preset" data-bg="city" title="City"></button></div></div>
+          <div class="section"><div class="section-title">Solid color <span>02</span></div><div class="color-row" id="colors"><button class="color selected" data-color="#e7e3dc" style="background:#e7e3dc"></button><button class="color" data-color="#cfe3ff" style="background:#cfe3ff"></button><button class="color" data-color="#ffcfd2" style="background:#ffcfd2"></button><button class="color" data-color="#c9f0dc" style="background:#c9f0dc"></button><button class="color" data-color="#202020" style="background:#202020"></button></div></div>
+          <div class="section"><div class="section-title">Custom <span>03</span></div><button class="upload-bg" id="bgBtn">Upload background image</button></div>
+          <div class="section"><button class="generate" id="generateBtn" disabled>Generate new background</button><div class="tip">AI removes the current background and places your subject into the selected scene.</div></div>
+        </aside>
+      </div>
+    </main>
+    <input type="file" id="fileInput" accept="image/png,image/jpeg"><input type="file" id="bgInput" accept="image/png,image/jpeg">
+    <script>
+      const fileInput=document.querySelector('#fileInput'), bgInput=document.querySelector('#bgInput');
+      const canvas=document.querySelector('#preview'), ctx=canvas.getContext('2d');
+      let sourceImage=null, selectedPreset='studio', selectedColor='#e7e3dc', customBg=null, ready=false;
+      const presets=document.querySelector('#presets');
+      function loadFile(file){ if(!file||!file.type.startsWith('image/')) return; const img=new Image(); img.onload=()=>{ sourceImage=img; ready=true; document.querySelector('#dropzone').style.display='none'; canvas.style.display='block'; document.querySelector('#replaceBtn').style.display='block'; document.querySelector('#generateBtn').disabled=false; document.querySelector('#fileName').textContent=file.name; document.querySelector('#statusText').textContent=` · ${(file.size/1048576).toFixed(1)} MB`; drawPreview(); }; img.src=URL.createObjectURL(file); }
+      function drawPreview(){ if(!sourceImage)return; const maxW=canvas.parentElement.clientWidth-40,maxH=canvas.parentElement.clientHeight-40,scale=Math.min(maxW/sourceImage.width,maxH/sourceImage.height); canvas.width=sourceImage.width*scale; canvas.height=sourceImage.height*scale; const grad=ctx.createLinearGradient(0,0,canvas.width,canvas.height); if(selectedPreset==='sunset'){grad.addColorStop(0,'#72558a');grad.addColorStop(.7,'#f2a06b');grad.addColorStop(1,'#f7d8a4')}else if(selectedPreset==='beach'){ctx.fillStyle='#79bdd2';ctx.fillRect(0,0,canvas.width,canvas.height*.55);ctx.fillStyle='#efd9a9';ctx.fillRect(0,canvas.height*.55,canvas.width,canvas.height*.45)}else if(selectedPreset==='forest'){grad.addColorStop(0,'#1f3d29');grad.addColorStop(1,'#91a85d')}else if(selectedPreset==='studioPink'){grad.addColorStop(0,'#f6c5cd');grad.addColorStop(1,'#bb7c8d')}else if(selectedPreset==='city'){grad.addColorStop(0,'#1b2738');grad.addColorStop(1,'#65758b')}else{grad.addColorStop(0,'#eef1f3');grad.addColorStop(1,'#bac2c7')} if(!['beach'].includes(selectedPreset)&&!customBg){ctx.fillStyle=grad;ctx.fillRect(0,0,canvas.width,canvas.height)} if(customBg)ctx.drawImage(customBg,0,0,canvas.width,canvas.height); ctx.drawImage(sourceImage,0,0,canvas.width,canvas.height); }
+      document.querySelector('#uploadBtn').onclick=()=>fileInput.click(); document.querySelector('#replaceBtn').onclick=()=>fileInput.click(); fileInput.onchange=e=>loadFile(e.target.files[0]); document.querySelector('#bgBtn').onclick=()=>bgInput.click(); bgInput.onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=()=>{customBg=img;drawPreview()};img.src=URL.createObjectURL(file)};
+      presets.onclick=e=>{const b=e.target.closest('.preset');if(!b)return;presets.querySelectorAll('.preset').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedPreset=b.dataset.bg;customBg=null;drawPreview()};
+      document.querySelector('#colors').onclick=e=>{const b=e.target.closest('.color');if(!b)return;document.querySelectorAll('.color').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedColor=b.dataset.color;customBg=null;selectedPreset='solid';ctx.fillStyle=selectedColor;drawPreview()};
+      const canvasEl=document.querySelector('#canvas'); canvasEl.ondragover=e=>{e.preventDefault();canvasEl.style.background='#e3e0d8'};canvasEl.ondragleave=()=>canvasEl.style.background='#eceae5';canvasEl.ondrop=e=>{e.preventDefault();canvasEl.style.background='#eceae5';loadFile(e.dataTransfer.files[0])};
+      window.onresize=drawPreview;
+      document.querySelector('#generateBtn').onclick=()=>{if(!ready)return;document.querySelector('#generateBtn').textContent='Processing…';setTimeout(()=>{drawPreview();document.querySelector('#generateBtn').textContent='Generated ✓';setTimeout(()=>document.querySelector('#generateBtn').textContent='Generate new background',1200)},700)};
+    </script>
+  </body>
+</html>
